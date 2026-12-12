@@ -16,7 +16,7 @@ export function renderSolutionsDoc(): string {
     '',
     '- **Position `(column,row)`**: board cell of the item\'s **top-left corner after rotation**; the **top-left cell of the suitcase is `(0,0)`**, columns grow to the right, rows grow downward.',
     '- **Rotation**: number of times to press **Rotate** (or `R`) on the item, starting from its tray orientation. Each press turns it 90° counter-clockwise on screen. `0` = as shown in the tray at the start.',
-    '- To place by mouse/touch: drag so the item\'s top-left cell lands on the position (the item snaps to the grid; the green footprint confirms it). By keyboard: pick up with Enter, move with arrows, Enter to place; the status line announces the column/row after placing.',
+    '- To place by mouse/touch: drag so the item\'s top-left cell lands on the position (the item snaps to the grid; the green footprint confirms it). By keyboard: pick up with Enter, move with arrows, Enter to place; the status line announces the column/row after each arrow step and after placing.',
     '- Each grid below shows letters for packed items and `.` for empty cells.',
     '',
     '## Quick testing without replaying earlier levels',

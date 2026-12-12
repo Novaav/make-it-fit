@@ -1,6 +1,6 @@
 # Item art style guide
 
-Rules distilled from the approved Level 1 and Level 2 illustrations. Use them for every new item (next: Level 3).
+Rules distilled from the approved Level 1, Level 2 and Level 3 illustrations. Use them for every new item.
 
 ## Construction
 - One SVG per item in cell units (1 cell = 1 unit), drawn inside its occupied cells. The visible footprint must match the logical cells at every rotation (`art` tests check coverage and overflow). Never change a shape to suit a drawing.
