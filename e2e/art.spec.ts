@@ -9,7 +9,7 @@ interface Report { id: string; orientation: number; cells: Cell[] }
 const LEVELS = [
   // 4 shirt + 2 jeans + 2 charger + 1 toiletries + 4 shoes unique rotations
   { level: '01', ids: ['shirt', 'jeans', 'charger', 'toiletries', 'shoes'], reports: 13 },
-  // 4 handbag + 4 outfit + 1 toiletries + 2 flamingo + 2 zip pouch + 2 frame + 2 boa + 4 ring light + 1 disco ball + 4 DVDs
+  // 4 handbag + 4 outfit + 1 toiletries + 2 flamingo + 2 massager + 2 frame + 2 boa + 4 ring light + 1 disco ball + 4 DVDs
   { level: '02', ids: ['handbag', 'outfit', 'toiletries', 'flamingo', 'vibrator', 'frame', 'boa', 'ringlight', 'disco_ball', 'dvds'], reports: 26 },
   // 1 painting + 2 laundry + 4 outfit + 1 hangover + 4 heels + 4 lamp + 4 ceramic foot + 2 gnome + 1 cheese + 2 spirit + 4 robe + 2 socks
   { level: '03', ids: ['painting', 'laundry', 'outfit', 'hangover', 'heels', 'hotel_lamp', 'ceramic_foot', 'gnome', 'cheese', 'liquor', 'robe', 'emergency_socks'], reports: 31 },

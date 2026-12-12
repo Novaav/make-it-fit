@@ -158,7 +158,7 @@ const heels: ItemArtDef = {
   ),
 }
 
-/* ---------- Totally Normal Zip Pouch (3x1): a quilted zip pouch with a note on it ---------- */
+/* ---------- Pocket massager (3x1): a quilted zip pouch with a note on it ---------- */
 const TEAL = '#2f8f8a'
 const TEAL_D = '#1d5c58'
 const TEAL_L = '#7cc8c0'
@@ -673,7 +673,7 @@ const handbag: ItemArtDef = {
   ),
 }
 
-/* ---------- Mom's Soap Opera Box Set (P pentomino): a taped-up box of DVDs, labelled by Mom ---------- */
+/* ---------- Mom's Porn Collection (P pentomino): a taped-up box of vintage DVDs, labelled by Mom ---------- */
 const KRAFT = '#c99a63'
 const KRAFT_D = '#9b6f3a'
 const KRAFT_L = '#e1bb86'
@@ -718,7 +718,7 @@ const dvds: ItemArtDef = {
         </text>
       </g>
       <text x={1.0} y={1.52} textAnchor="middle" fontFamily="'Arial Black','Helvetica Neue',Impact,sans-serif" fontWeight={900} fontSize={0.5} fill="#1a1620" stroke="#1a1620" strokeWidth={0.015} textLength={1.5} lengthAdjust="spacingAndGlyphs">
-        SOAPS
+        PORN
       </text>
       <Lod1>
         <path d="M.3 1.62H1.7" stroke="#1a1620" strokeWidth={0.03} opacity={0.5} {...line} />

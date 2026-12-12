@@ -157,11 +157,11 @@ test.describe('item identification', () => {
     await expect(info).toContainText('2.25 kg')
     await expect(info).toContainText('Chaos 6')
     await piece(page, 'dvds').hover() // unpacked, optional
-    await expect(info).toContainText("Mom's Soap Opera Box Set")
+    await expect(info).toContainText("Mom's Porn Collection")
     await expect(info).toContainText('1.5 kg')
     await expect(info).toContainText('Chaos 6')
     await piece(page, 'vibrator').hover()
-    await expect(info).toContainText('Totally Normal Zip Pouch')
+    await expect(info).toContainText('Pocket massager')
     await expect(info).toContainText('400 g')
 
     await page.mouse.move(5, 5) // leave: back to the selected item

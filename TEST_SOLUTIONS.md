@@ -47,7 +47,7 @@ row 5  B . . . .
 
 - Board: 6 columns × 5 rows. Packing allowance: 6.5 kg (a total equal to the allowance succeeds).
 - Chaos: win at 20, perfect pack at 25. Nothing is mandatory: any items may be packed.
-- Items (Chaos, weight): Louis Regretton handbag (6, 2.25 kg); Party outfit (2, 900 g); Toiletries (1, 1 kg); Inflatable flamingo (5, 1 kg); Totally Normal Zip Pouch (3, 400 g); Framed photo of the ex (3, 1 kg); Feather boa (3, 300 g); Ring light and tripod (2, 800 g); Disco ball (4, 1.5 kg); Mom's Soap Opera Box Set (6, 1.5 kg).
+- Items (Chaos, weight): Louis Regretton handbag (6, 2.25 kg); Party outfit (2, 900 g); Toiletries (1, 1 kg); Inflatable flamingo (5, 1 kg); Pocket massager (3, 400 g); Framed photo of the ex (3, 1 kg); Feather boa (3, 300 g); Ring light and tripod (2, 800 g); Disco ball (4, 1.5 kg); Mom's Porn Collection (6, 1.5 kg).
 
 ### Normal win (a pack of the most chaotic items that fit): Chaos 21 of the 20 needed; total weight 6.25 kg
 
@@ -55,7 +55,7 @@ row 5  B . . . .
 |---|---|---|---|---|---|---|
 | Louis Regretton handbag |  | 6 | 2.25 kg | 0 | (0,0) | A |
 | Inflatable flamingo |  | 5 | 1 kg | 0 | (3,0) | D |
-| Mom's Soap Opera Box Set |  | 6 | 1.5 kg | 0 | (3,2) | J |
+| Mom's Porn Collection |  | 6 | 1.5 kg | 0 | (3,2) | J |
 | Disco ball |  | 4 | 1.5 kg | 0 | (0,3) | I |
 
 ```
@@ -73,10 +73,10 @@ row 4  I I . J . .
 |---|---|---|---|---|---|---|
 | Louis Regretton handbag |  | 6 | 2.25 kg | 0 | (0,0) | A |
 | Inflatable flamingo |  | 5 | 1 kg | 0 | (0,3) | D |
-| Mom's Soap Opera Box Set |  | 6 | 1.5 kg | 0 | (3,1) | J |
+| Mom's Porn Collection |  | 6 | 1.5 kg | 0 | (3,1) | J |
 | Party outfit |  | 2 | 900 g | 2 | (3,3) | B |
 | Feather boa |  | 3 | 300 g | 0 | (2,0) | G |
-| Totally Normal Zip Pouch |  | 3 | 400 g | 1 | (5,1) | E |
+| Pocket massager |  | 3 | 400 g | 1 | (5,1) | E |
 
 ```
        0 1 2 3 4 5

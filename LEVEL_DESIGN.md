@@ -28,14 +28,14 @@ Board 6×5 (30 cells), allowance **6.5 kg**, no mandatory items, 10 selectable i
 | Party outfit (`outfit`) | T4 | 900 g | 2 |
 | Toiletries (`toiletries`) | 2×2 | 1 kg | 1 |
 | Inflatable flamingo (`flamingo`) | 3×2 | 1 kg | 5 |
-| Totally Normal Zip Pouch (`vibrator`) | line 3 | 400 g | 3 |
+| Pocket massager (`vibrator`) | line 3 | 400 g | 3 |
 | Framed photo of the ex (`frame`) | 2×3 | 1 kg | 3 |
 | Feather boa (`boa`) | line 4 | 300 g | 3 |
 | Ring light and tripod (`ringlight`) | T5 | 800 g | 2 |
 | Disco ball (`disco_ball`) | 2×2 | 1.5 kg | 4 |
-| Mom's Soap Opera Box Set (`dvds`) | P5 | 1.5 kg | 6 |
+| Mom's Porn Collection (`dvds`) | P5 | 1.5 kg | 6 |
 
-Verified: perfect score 25 with two optimal sets (handbag+outfit+flamingo+vibrator+boa+DVDs and handbag+flamingo+vibrator+boa+ring light+DVDs); 719 legal packs, 102 of them reach 20. Both the space and the weight limit bind.
+Verified: perfect score 25 with two optimal sets (handbag+outfit+flamingo+massager+boa+DVDs and handbag+flamingo+massager+boa+ring light+DVDs); 719 legal packs, 102 of them reach 20. Both the space and the weight limit bind.
 
 ## Level 3 — Excess Baggage
 Board 7×6 (42 cells), allowance **20.5 kg**, two mandatory items (Hotel Painting 3×3, 4 kg; Laundry bag 3×2, 5 kg), 10 selectable items. Win at **24 Chaos**; perfect **29**.

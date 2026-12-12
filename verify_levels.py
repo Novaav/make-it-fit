@@ -122,7 +122,7 @@ T4=[(0,0),(1,0),(2,0),(1,1)]            # t-shirt, party outfit
 T5=[(0,0),(1,0),(2,0),(1,1),(1,2)]      # ring light on its tripod
 L4=[(0,0),(1,0),(1,1),(1,2)]            # hotel lamp
 U5=[(0,0),(0,1),(1,0),(2,0),(2,1)]      # sneakers, heels, ceramic foot (arch is the empty cell)
-P5=[(0,0),(1,0),(0,1),(1,1),(0,2)]      # folded bathrobe, Mom's soap opera DVD box set (a stack with one corner missing)
+P5=[(0,0),(1,0),(0,1),(1,1),(0,2)]      # folded bathrobe, Mom's DVD collection (a stack with one corner missing)
 TOTE=[(1,0),(0,1),(1,1),(2,1),(0,2),(1,2),(2,2)]  # oversized handbag: a 3x2 body with its handles above (3x3 minus both top corners)
 # Weights are integer GRAMS. Allowances are game limits on the weight of the items (the game does not model the suitcase itself).
 # Level 1 keeps its pack-all-five rule; its Chaos values are display-only (no target, no allowance).
