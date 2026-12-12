@@ -18,7 +18,7 @@ Captured from the live site. Built with React 19, TypeScript, Vite, a Python puz
 - **The rules are a pure TypeScript engine** with no React or DOM in it: shapes, rotation, collision, undo, weight and win checks. It is tested headlessly and replays the solver's answers as a cross-check between two implementations.
 - **Dragging is tuned for WebKit.** Pointer input is applied once per animation frame and React re-renders only when the snapped target cell changes. Browser tests measure React commits and frame time during a drag on Chrome and Playwright's WebKit engine.
 - **Saved data is treated as untrusted.** Progress and arrangements are versioned, validated and replayed through the engine, so a corrupt or outdated save cannot put an invalid board on screen.
-- **Built to be playable without a mouse.** Every action works from the keyboard, score and weight changes are announced through live regions, focus is always visible, and `prefers-reduced-motion` is respected. This is a good-faith implementation, not an audited or certified one (see Limitations).
+- **Built to be playable without a mouse, and without dragging.** Every action works from the keyboard; each arrow step, turn and drop while carrying an item announces its column, row and whether it fits, and score and weight changes are announced, through a polite live region. Pointer and touch users can tap an item and then tap the suitcase instead of dragging. Focus is always visible and `prefers-reduced-motion` is respected. This is a good-faith implementation, not an audited or certified one (see Limitations).
 - **Sound without assets.** Effects are synthesised with the Web Audio API: no audio files, off until the player turns it on, and nothing depends on hearing it.
 
 ## How it plays
@@ -31,7 +31,7 @@ Every item is a set of grid cells, so collision and rotation are exact. Drag ite
 
 Each target is 80% of the level's perfect score, rounded up. The game never says which combination is perfect.
 
-Controls: drag with a mouse or finger, or use `Tab` to an item, `Enter` to pick up, arrows to move, `Enter` to place. `R` rotates, `Esc` cancels a move, `Delete` removes an item, and `Ctrl`/`⌘` + `Z` undoes. First-time visitors see a short start screen; `?intro` replays it.
+Controls: drag with a mouse or finger, or tap (or click) an item and then tap the suitcase to place it, or use `Tab` to an item, `Enter` to pick up, arrows to move, `Enter` to place. `R` rotates, `Esc` cancels a move, `Delete` removes an item, and `Ctrl`/`⌘` + `Z` undoes. First-time visitors see a short start screen; `?intro` replays it.
 
 ## Architecture
 
@@ -45,8 +45,8 @@ A static single-page app with no network requests after load. `App` owns the ope
 
 ## Verification
 
-- **Static checks:** `tsc -b` and Oxlint (`--deny-warnings`), both clean.
-- **Unit tests:** 239 Vitest tests in 22 files covering the engine, solver fixtures, persistence, layout and drag maths, announcements, the sound system (against a mocked audio context) and the licence.
+- **Static checks:** `tsc -b` for the app and `tsc -p tsconfig.e2e.json` for the browser tests and Playwright config (together `npm run typecheck`), plus Oxlint (`--deny-warnings`), all clean. CI runs all three.
+- **Unit tests:** Vitest, covering the engine, solver fixtures, persistence, layout and drag maths, announcements, the sound system (against a mocked audio context) and the licence.
 - **Solver:** `verify_levels.py` reproduces the committed puzzle data and fixtures exactly.
 - **Browser tests:** Playwright drives real drags, rotation, keyboard play, progression, persistence and the opening at phone, tablet and desktop sizes (320 to 1280 px) on Chrome, Playwright's WebKit and a Firefox subset, against both the dev server and the production build. They include the suitcase staying still when a level is solved, and text enlarged to 200% (simulated by scaling the root font size).
 - **Production build:** `npm run check:prod-clean` fails if dev tools or solution data reach `dist`, and a test runs the game under the shipped Content-Security-Policy with no violations.
@@ -66,7 +66,7 @@ npm run build          # production build into dist/
 To run the checks:
 
 ```bash
-npx tsc -b
+npm run typecheck             # tsc -b, then the e2e/Playwright-config project
 npm run lint
 npm test                      # Vitest
 python3 verify_levels.py      # solver; then `git diff --exit-code` on the generated files

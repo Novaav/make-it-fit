@@ -38,3 +38,15 @@ export const LEVEL2_PERFECT: Step[] = [
   { id: 'handbag', rotations: 0, col: 0, row: 0 },
   { id: 'dvds', rotations: 0, col: 3, row: 1 },
 ]
+
+/** Level 3 normal win (24 Chaos, the two mandatory items first), same data as TEST_SOLUTIONS.md. */
+export const LEVEL3_NORMAL: Step[] = [
+  { id: 'painting', rotations: 0, col: 0, row: 0 },
+  { id: 'laundry', rotations: 0, col: 3, row: 0 },
+  { id: 'ceramic_foot', rotations: 0, col: 3, row: 2 },
+  { id: 'robe', rotations: 0, col: 0, row: 3 },
+  { id: 'outfit', rotations: 0, col: 2, row: 4 },
+  { id: 'hangover', rotations: 0, col: 5, row: 4 },
+  { id: 'liquor', rotations: 1, col: 6, row: 0 },
+  { id: 'emergency_socks', rotations: 0, col: 1, row: 5 },
+]

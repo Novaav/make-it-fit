@@ -36,8 +36,8 @@ jobs:
       - name: Install dependencies (clean, from lockfile)
         run: npm ci
 
-      - name: Type check
-        run: npx tsc -b
+      - name: Type check (app, then e2e and Playwright config)
+        run: npm run typecheck
 
       - name: Lint
         run: npm run lint

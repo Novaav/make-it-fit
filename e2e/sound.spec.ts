@@ -11,7 +11,7 @@ async function fakeAudio(page: Page) {
     w.__tones = []
     w.__noises = [] // the starting centre (Hz) of each noise source's filter
     w.__contexts = 0
-    const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} })
+    const param = () => ({ value: 0, setValueAtTime(_hz?: number) {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} })
     const node = () => ({ connect: (n: unknown) => n, disconnect() {} })
     class FakeAudioContext {
       state = 'running'
@@ -50,7 +50,7 @@ async function fakeAudio(page: Page) {
 const tones = (page: Page) => page.evaluate(() => (window as unknown as { __tones: number[] }).__tones.map((hz) => Math.round(hz * 100) / 100))
 // waits past the sounds' minimum gaps first, so a script that acts faster than any player does not hit the rate limit
 const clearTones = async (page: Page) => {
-  await page.waitForTimeout(700)
+  await page.waitForTimeout(700) // real time: the sounds' minimum gaps are measured on the clock, so only waiting clears them
   await page.evaluate(() => {
     const w = window as unknown as { __tones: number[]; __noises: number[] }
     w.__tones.length = 0

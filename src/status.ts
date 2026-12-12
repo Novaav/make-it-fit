@@ -24,6 +24,11 @@ export const isScored = (level: Level) => level.items.some((i) => i.chaos > 0)
 /** Why a placement is refused, in a phrase that fits after a colon or a dash. */
 export const reasonText = (error: PlacementError): string => REASONS[error]
 
+/** Where a carried item is and whether it fits there; announced after every keyboard step or turn (columns and rows count from 1). */
+export function carryAnnouncement(x: number, y: number, error?: PlacementError | null): string {
+  return `Column ${x + 1}, row ${y + 1}. ${error ? `Doesn't fit: ${REASONS[error]}.` : 'Fits.'}`
+}
+
 export function failureMessage(error: PlacementError): string {
   return `Can't do that: ${REASONS[error]}.`
 }

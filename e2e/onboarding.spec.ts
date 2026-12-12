@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dragItem, pageHasNoHorizontalScroll } from './helpers'
+import { dragItem, pageHasNoHorizontalScroll, settled } from './helpers'
 
 const INTRO = 'make-it-fit:intro:v1'
 const PROGRESS = 'make-it-fit:progress:v1'
@@ -173,7 +173,7 @@ for (const [w, h] of [[1440, 900], [1280, 800], [768, 1024], [390, 844], [360, 7
       if (w < 500 && (await devTools.getAttribute('aria-expanded')) === 'true') await devTools.click()
       await tab(page, n).click()
       await expect(note(page)).toBeVisible()
-      await page.waitForTimeout(450) // the paper settles
+      await settled(note(page)) // the paper settles
       const n1 = (await note(page).boundingBox())!
       expect(n1.x).toBeGreaterThanOrEqual(0)
       expect(n1.x + n1.width).toBeLessThanOrEqual(w + 0.5)
@@ -204,24 +204,24 @@ test.describe('the note stays where it is', () => {
       const tools = page.getByRole('button', { name: /Dev tools/ })
       if (w < 500 && (await tools.getAttribute('aria-expanded')) === 'true') await tools.click()
       await expect(note(page)).toBeVisible()
-      await page.waitForTimeout(500)
+      await settled(note(page))
       const first = await pos(page)
       expect(first.dx, 'pinned on the objective card').toBeLessThanOrEqual(12)
       expect(first.dy).toBeLessThanOrEqual(12)
 
       await note(page).getByRole('button', { name: 'Next' }).click() // a longer second page
-      await page.waitForTimeout(450)
+      await settled(note(page))
       const second = await pos(page)
       near(second.dx, first.dx)
       near(second.dy, first.dy)
 
       await note(page).getByRole('button', { name: 'Back' }).click()
-      await page.waitForTimeout(450)
+      await settled(note(page))
       near((await pos(page)).dy, first.dy)
 
       await note(page).getByRole('button', { name: 'Skip' }).click()
       await page.getByRole('button', { name: /How to play/ }).click() // replay
-      await page.waitForTimeout(500)
+      await settled(note(page))
       const replay = await pos(page)
       near(replay.dx, first.dx)
       near(replay.dy, first.dy)
@@ -232,7 +232,8 @@ test.describe('the note stays where it is', () => {
         await tools.click()
         await page.getByRole('button', { name: 'Fill normal win' }).click()
       }
-      await page.waitForTimeout(900)
+      await expect(page.getByRole('region', { name: 'Objective' })).toHaveClass(/solved/)
+      await settled(note(page))
       {
         const afterWin = await pos(page)
         near(afterWin.dx, first.dx)
@@ -244,7 +245,7 @@ test.describe('the note stays where it is', () => {
       if (!(await note(page).count())) await page.getByRole('button', { name: /How to play/ }).click()
       {
         await page.setViewportSize({ width: w, height: h - 80 })
-        await page.waitForTimeout(500)
+        await settled(note(page))
         const resized = await pos(page)
         near(resized.dx, first.dx)
         near(resized.dy, first.dy)

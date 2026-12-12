@@ -100,7 +100,7 @@ All storage is the visitor's own browser; every key is versioned and every read 
 | Browser (dev server) | `e2e/*.spec.ts`, Playwright on Chrome | real drags, rotation, keyboard play, screen-reader messages, progression and persistence, layout at phone, tablet and desktop sizes, the opening |
 | Browser (WebKit, Firefox) | the same specs where they apply | Playwright's WebKit engine (not Safari itself) for drag and layout; a Firefox smoke subset |
 | Production build | `e2e/prod.spec.ts`, `npm run check:prod-clean` | no developer tools or solution data in `dist`, relative asset paths, the shipped Content-Security-Policy runs the game with no violations |
-| Static analysis | `npm run lint` (Oxlint), `tsc -b` | hook rules, no `any` or stray `console`, strict types |
+| Static analysis | `npm run lint` (Oxlint), `npm run typecheck` (`tsc -b` plus the e2e project) | hook rules, no `any` or stray `console`, strict types |
 
 What is not covered: real Safari and physical-device behaviour are manual checks (the author has played on an iPhone; there is no recorded device test, and desktop Safari, Safari's text-size setting and VoiceOver are untested). Text enlargement is simulated by scaling the root font size.
 

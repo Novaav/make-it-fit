@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dragItem, piece } from './helpers'
+import { dragItem, nextFrames, piece, settled } from './helpers'
 
 // The opening: a branded start. The wordmark is centred large on the empty table with a luggage tag and a Play button,
 // and it holds, still, until Play is pressed (no timer; no other tap or key starts the game). Play moves the wordmark into
@@ -48,10 +48,13 @@ const boxes = (page: Page) =>
   })
 
 test('it holds the finished composition, still, with no timeout: wordmark centred, tag and Play shown, game hidden and unreachable', async ({ page }) => {
+  await page.clock.install() // fake timers: the 10.5 s of waiting is run, not slept, so any timer that would end the opening fires
   await page.goto('/?intro')
   await expect(page.locator('.app')).toHaveClass(/go/)
   await expect(playButton(page)).toBeVisible()
-  await page.waitForTimeout(10_500)
+  await page.clock.runFor(10_500)
+  // the entrance animations finish on their own (an animation that never ends would fail here, as it did before)
+  await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0)
   await expect(page.locator('.app')).toHaveClass(/opening/)
   await expect(page.locator('.app')).not.toHaveClass(/leaving/)
   await expect(playButton(page)).toBeVisible()
@@ -78,7 +81,7 @@ test('only Play starts the game: a click elsewhere, arbitrary keys and Tab do no
   await page.keyboard.press('Escape')
   for (let i = 0; i < 6; i++) await page.keyboard.press('Tab')
   await page.keyboard.press('Shift+Tab')
-  await page.waitForTimeout(300)
+  await page.waitForTimeout(300) // a negative check ("nothing starts the game"): there is no event to wait for, only time
   await expect(page.locator('.app')).toHaveClass(/opening/)
   await expect(page.locator('.app')).not.toHaveClass(/leaving/)
   expect(await page.evaluate(() => !!document.activeElement?.closest('.stage, .levels'))).toBe(false)
@@ -197,7 +200,7 @@ test('the wordmark lands exactly where it rests: no jump at the handoff', async 
   expect(big).toBeGreaterThan(1.4) // laid out large, so text is rasterised large
   await playButton(page).click()
   await page.evaluate(() => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 1500 }))
-  await page.waitForTimeout(150)
+  await nextFrames(page) // the paused frame is applied
   const before = await rect()
   await page.evaluate(() => document.getAnimations().forEach((a) => a.play()))
   await expect(page.locator('.app')).not.toHaveClass(/opening/, { timeout: 3000 })
@@ -244,7 +247,7 @@ test('the Play button feels physical: it lifts on hover, compresses when pressed
   await expect(page.locator('.app')).toHaveClass(/go/)
   const btn = playButton(page)
   const scale = () => btn.evaluate((b) => { const m = new DOMMatrix(getComputedStyle(b).transform); return { y: m.m42, s: m.a } })
-  await page.waitForTimeout(1700)
+  await settled(btn) // the entrance has finished
   await btn.blur()
   expect((await scale()).s).toBeCloseTo(1, 2)
   const box = (await btn.boundingBox())!
@@ -254,7 +257,7 @@ test('the Play button feels physical: it lifts on hover, compresses when pressed
   await expect.poll(async () => (await scale()).s).toBeLessThan(0.99) // compressed
   await page.mouse.up()
   await expect(page.locator('.app')).toHaveClass(/leaving/)
-  expect(await page.evaluate(() => document.getAnimations().some((a) => a.animationName === 'op-release'))).toBe(true)
+  expect(await page.evaluate(() => document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'op-release'))).toBe(true)
   await expect(page.locator('.app')).not.toHaveClass(/opening/, { timeout: 3000 })
   await expect(note(page)).toBeVisible() // the tutorial only after the transition has settled
 })
@@ -267,7 +270,7 @@ test('with reduced motion the Play button does not move when hovered or pressed'
   const box = (await btn.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
-  await page.waitForTimeout(250)
+  await page.waitForTimeout(250) // a negative check (it must not move): no event to wait for, only time
   expect(await btn.evaluate((b) => getComputedStyle(b).transform)).toBe('none')
   await page.mouse.up()
 })

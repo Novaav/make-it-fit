@@ -50,7 +50,7 @@ test('production page has its metadata, a favicon, no console errors and no fail
   expect(await page.locator('meta[name="theme-color"]').getAttribute('content')).toBeTruthy()
   expect(await page.locator('link[rel="icon"]').getAttribute('href')).toContain('data:image/svg+xml')
   expect(await page.locator('html').getAttribute('lang')).toBe('en')
-  await page.waitForTimeout(500)
+  await page.waitForTimeout(500) // late console errors or failed requests have no event to wait for
   expect(problems).toEqual([])
 })
 

@@ -93,3 +93,40 @@ describe('saved boards', () => {
     expect(BOARDS_KEY).not.toContain('progress')
   })
 })
+
+// What a browser that played the game BEFORE the audit batch had in localStorage for Level 2: the fingerprint string and
+// item ids below were taken from the Level 2 data at commit 0782f8d. Item ids are part of the fingerprint, so renaming or
+// re-ordering any of them would silently discard every player's saved Level 2 arrangement.
+const ORIGINAL_L2_SIG =
+  '6x5/6500/20/25:handbag?6@2250:0.1,0.2,1.0,1.1,1.2,2.1,2.2|outfit?2@900:0.0,1.0,1.1,2.0|toiletries?1@1000:0.0,0.1,1.0,1.1|flamingo?5@1000:0.0,0.1,1.0,1.1,2.0,2.1|vibrator?3@400:0.0,1.0,2.0|frame?3@1000:0.0,0.1,0.2,1.0,1.1,1.2|boa?3@300:0.0,1.0,2.0,3.0|ringlight?2@800:0.0,1.0,1.1,1.2,2.0|disco_ball?4@1500:0.0,0.1,1.0,1.1|dvds?6@1500:0.0,0.1,0.2,1.0,1.1'
+
+describe('saved boards from before the item renames', () => {
+  it('keeps the exact fingerprint and the original item ids (vibrator, dvds) for Level 2', () => {
+    expect(levelSignature(l2)).toBe(ORIGINAL_L2_SIG)
+    expect(l2.items.map((i) => i.id)).toEqual(['handbag', 'outfit', 'toiletries', 'flamingo', 'vibrator', 'frame', 'boa', 'ringlight', 'disco_ball', 'dvds'])
+  })
+
+  it('still loads and replays a Level 2 perfect pack saved under the original ids and fingerprint', () => {
+    const stored = JSON.stringify({
+      version: 1,
+      boards: {
+        '02': {
+          sig: ORIGINAL_L2_SIG,
+          placements: [
+            { itemId: 'handbag', orientation: 0, x: 0, y: 0 },
+            { itemId: 'flamingo', orientation: 0, x: 0, y: 3 },
+            { itemId: 'dvds', orientation: 0, x: 3, y: 1 },
+            { itemId: 'outfit', orientation: 2, x: 3, y: 3 },
+            { itemId: 'boa', orientation: 0, x: 2, y: 0 },
+            { itemId: 'vibrator', orientation: 1, x: 5, y: 1 },
+          ],
+        },
+      },
+    })
+    const storage = memory()
+    storage.m.set(BOARDS_KEY, stored)
+    const game = restoreGame(l2, loadBoards(storage)['02'])
+    expect(game.placements).toHaveLength(6)
+    expect(isWon(game)).toBe(true)
+  })
+})

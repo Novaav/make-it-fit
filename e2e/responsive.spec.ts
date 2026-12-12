@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { geometry, load, pageHasNoHorizontalScroll } from './helpers'
+import { geometry, load, nextFrames, pageHasNoHorizontalScroll } from './helpers'
 
 // One responsive and accessibility pass over every level at phone, tablet and desktop sizes. Measured, not eyeballed:
 // no sideways scroll, no overlap or clipping of controls, a still suitcase when a level is solved, 44 px touch targets,
@@ -25,7 +25,8 @@ for (const [w, h] of SIZES) {
           const rects = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].filter((e) => e.getBoundingClientRect().width > 0)
           const groups = [rects('.level-tab'), rects('.toolbar button')]
           return {
-            tabHeights: [...new Set(rects('.level-tab').map((e) => Math.round(e.getBoundingClientRect().height)))],
+            // layout height, not the bounding box: a hovered tab is rotated by its transform and would measure taller
+            tabHeights: [...new Set(rects('.level-tab').map((e) => e.offsetHeight))],
             clipped: rects('.level-tab, .toolbar button').filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
             rects: groups.map((g) => g.map((e) => e.getBoundingClientRect().toJSON() as DOMRect)),
             right: Math.max(...rects('.level-tab, .toolbar button, .sound-toggle').map((e) => e.getBoundingClientRect().right)),
@@ -98,7 +99,7 @@ for (const [w, h] of [[390, 844], [360, 740], [768, 1024], [1280, 900]] as const
         await page.setViewportSize({ width: w, height: h })
         await solved(page, id, done)
         await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}px`), px)
-        await page.waitForTimeout(150)
+        await nextFrames(page)
         expect(await pageHasNoHorizontalScroll(page), 'sideways scroll').toBe(true)
         const report = await page.evaluate(() => {
           const visible = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].filter((e) => e.getBoundingClientRect().width > 0)

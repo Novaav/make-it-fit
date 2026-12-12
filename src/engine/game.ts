@@ -63,7 +63,7 @@ export function remove(state: GameState, itemId: string): ActionResult {
   return commit(state, state.placements.filter((p) => p.itemId !== itemId))
 }
 
-/** Turn a placed item 90 degrees clockwise-in-data-order, keeping its corner fixed. */
+/** Turn a placed item 90 degrees counter-clockwise on screen (the y axis points down), keeping its corner fixed. */
 export function rotatePlaced(state: GameState, itemId: string): ActionResult {
   const current = state.placements.find((p) => p.itemId === itemId)
   if (!current) return fail('not-placed')
