@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { board, boardGeometry, dragItem, packStep, pageHasNoHorizontalScroll, piece } from './helpers'
+import { board, boardGeometry, dragItem, nextFrames, packStep, pageHasNoHorizontalScroll, piece } from './helpers'
 import { LEVEL1 } from './solutions'
 
 const KEY = 'make-it-fit:progress:v1'
@@ -181,7 +181,7 @@ for (const [w, h] of [[1440, 900], [1280, 720]] as const) {
     test(`${w}×${h}: ${id} fits the viewport without scrolling (board, tray, controls, objective)`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h })
       await page.getByRole('button', { name: id, exact: true }).click()
-      await page.waitForTimeout(100)
+      await nextFrames(page)
       const noScroll = await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight && document.documentElement.scrollWidth <= window.innerWidth)
       expect(noScroll).toBe(true)
       for (const loc of [
@@ -209,7 +209,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [1180, 820], [1100, 700], [1024,
       if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
       await page.getByRole('button', { name: id, exact: true }).click()
       await toggle.click() // collapse so the dev panel cannot cover the game
-      await page.waitForTimeout(100)
+      await nextFrames(page)
       expect(await pageHasNoHorizontalScroll(page)).toBe(true)
       const vp = page.viewportSize()!
       const inView = (b: { x: number; y: number; width: number; height: number }) => b.x >= -0.5 && b.x + b.width <= vp.width + 0.5 && b.y >= -0.5 && b.y + b.height <= vp.height + 0.5
@@ -236,7 +236,7 @@ test('phone: the suitcase and the tool buttons stay pinned while the Level 3 tra
   const scrollable = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
   expect(scrollable).toBeGreaterThan(200) // the tray really is longer than the screen
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-  await page.waitForTimeout(100)
+  await nextFrames(page)
   const b = (await board(page).boundingBox())!
   expect(b.y).toBeGreaterThanOrEqual(0)
   expect(b.y + b.height).toBeLessThanOrEqual(844)

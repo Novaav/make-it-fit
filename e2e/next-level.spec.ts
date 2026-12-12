@@ -101,7 +101,8 @@ for (const [w, h] of [[390, 844], [375, 667], [360, 740]] as const) {
   test(`the level tabs never wrap or change the masthead as levels are completed at ${w}×${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h })
     const seen: string[] = []
-    for (const done of [{}, { '01': {} }, { '01': {}, '02': {} }, { '01': {}, '02': {}, '03': {} }]) {
+    const states: Record<string, object>[] = [{}, { '01': {} }, { '01': {}, '02': {} }, { '01': {}, '02': {}, '03': {} }]
+    for (const done of states) {
       await load(page, done)
       seen.push(
         await page.evaluate(() => `${Math.round(document.querySelector('.masthead')!.getBoundingClientRect().height)}:${[...document.querySelectorAll('.level-tab')].map((e) => Math.round(e.getBoundingClientRect().height)).join('/')}:${document.documentElement.scrollWidth <= document.documentElement.clientWidth}`),
