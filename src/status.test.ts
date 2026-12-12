@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createGame, loadLevels, place, rotate, type GameState, type Item, type Level, type Orientation, type Placement } from './engine'
-import { failureMessage, isScored, itemName, itemSummary, reasonText, scoreAnnouncement, statusNote, weightChipAnchor } from './status'
+import { carryAnnouncement, failureMessage, isScored, itemName, itemSummary, reasonText, scoreAnnouncement, statusNote, weightChipAnchor } from './status'
 
 // A tiny level of two 1x1 items on a 2x1 board, so every sentence can be checked exactly.
 const level = (over: Partial<Level> = {}): Level => ({
@@ -100,3 +100,14 @@ describe('itemSummary, failureMessage and weightChipAnchor', () => {
 function weightCells(item: Item, o: Orientation) {
   return rotate(item.cells, o)
 }
+
+describe('carryAnnouncement', () => {
+  it('counts columns and rows from 1 and says the item fits', () => {
+    expect(carryAnnouncement(0, 0)).toBe('Column 1, row 1. Fits.')
+    expect(carryAnnouncement(2, 4)).toBe('Column 3, row 5. Fits.')
+  })
+  it('says why it does not fit', () => {
+    expect(carryAnnouncement(1, 0, 'overlap')).toBe("Column 2, row 1. Doesn't fit: it overlaps another item.")
+    expect(carryAnnouncement(1, 0, 'out-of-bounds')).toBe("Column 2, row 1. Doesn't fit: it sticks out of the suitcase.")
+  })
+})

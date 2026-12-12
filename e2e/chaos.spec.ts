@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { boardGeometry, packStep, piece } from './helpers'
-import { LEVEL1, LEVEL2_NORMAL, LEVEL2_PERFECT } from './solutions'
+import { LEVEL1, LEVEL2_NORMAL, LEVEL2_PERFECT, LEVEL3_NORMAL } from './solutions'
 
 const PROGRESS = 'make-it-fit:progress:v1'
 const tab = (page: Page, n: number) => page.getByRole('button', { name: new RegExp(`^Level ${n}`) })
@@ -204,7 +204,7 @@ test.describe('perfect-pack transition timing @perf', () => {
     await page.mouse.down()
     await page.mouse.move(to.x, to.y, { steps: 10 })
     await page.mouse.up()
-    await page.waitForTimeout(2300)
+    await page.waitForTimeout(2300) // @perf: a fixed measurement window for the whole transition and its frames
     return page.evaluate(() => {
       const m = (window as unknown as { __m: { frames: number[]; packedAt: number; goldAt: number; dialogAt: number } }).__m
       const sorted = m.frames.slice(1).sort((a, b) => a - b)
@@ -233,5 +233,59 @@ test.describe('perfect-pack transition timing @perf', () => {
     const m = await dropLastPerfectItem(page)
     expect(m.goldAt, `metrics ${JSON.stringify(m)}`).toBeLessThan(250) // after the piece is acknowledged
     expect(m.dialogAt).toBeLessThan(250)
+  })
+})
+
+test.describe('perfect pack dialog lifecycle', () => {
+  test('a perfect pack undone before the dialog opens does not use up the celebration: packing it again still celebrates', async ({ page }) => {
+    await openLevel2(page)
+    const last = LEVEL2_PERFECT[LEVEL2_PERFECT.length - 1]
+    for (const s of LEVEL2_PERFECT.slice(0, -1)) await packStep(page, s)
+    await page.clock.install() // from here the 420 ms flourish-then-dialog timer only runs when the test says so
+    const dialog = page.getByRole('dialog')
+    const packLastWithKeyboard = async () => {
+      await piece(page, last.id).focus()
+      for (let i = 0; i < last.rotations; i++) await page.keyboard.press('r')
+      await page.keyboard.press('Enter')
+      for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowLeft')
+      for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowUp')
+      for (let i = 0; i < last.col; i++) await page.keyboard.press('ArrowRight')
+      for (let i = 0; i < last.row; i++) await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('Enter')
+      await expect(piece(page, last.id)).toHaveAttribute('aria-label', new RegExp(`packed at column ${last.col + 1}, row ${last.row + 1}`))
+    }
+    await packLastWithKeyboard()
+    await expect(chaosPill(page)).toHaveClass(/max/)
+    await page.keyboard.press('Control+z') // undone inside the 420 ms window: the timer is cancelled, no dialog was shown
+    await page.clock.runFor(2000)
+    await expect(dialog).toHaveCount(0)
+    await packLastWithKeyboard() // the same perfect pack again: this time nothing interrupts it
+    await page.clock.runFor(600)
+    await expect(dialog.getByRole('heading', { name: 'Maximum Chaos!' })).toBeVisible()
+  })
+})
+
+test.describe('Level 3 real play', () => {
+  test('Level 3 is won by real drags (mandatory items first), the win is recorded, and the mandatory items alone are not a win', async ({ page }) => {
+    await page.goto('/')
+    await page.evaluate(
+      ([p]) => {
+        localStorage.clear()
+        localStorage.setItem('make-it-fit:intro:v1', JSON.stringify({ version: 1, seen: { '01': true, '02': true, '03': true } }))
+        localStorage.setItem(p, JSON.stringify({ version: 2, completed: { '01': {}, '02': {} } }))
+      },
+      [PROGRESS],
+    )
+    await page.reload()
+    await tab(page, 3).click()
+    const steps = LEVEL3_NORMAL
+    for (const s of steps.slice(0, 2)) await packStep(page, s)
+    await expect(objective(page)).toContainText('2/2') // both mandatory items packed...
+    await expect(page.getByRole('dialog')).toHaveCount(0) // ...but that alone is not a win
+    for (const s of steps.slice(2)) await packStep(page, s)
+    await expect(page.getByRole('dialog').getByRole('heading', { name: 'Packed!' })).toBeVisible()
+    await expect(chaosPill(page).locator('b')).toHaveText('24')
+    const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), PROGRESS)
+    expect(Object.keys(saved.completed)).toContain('03')
   })
 })

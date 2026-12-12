@@ -73,7 +73,7 @@ test('a screen reader hears the running score, the weight left and a win after e
   const live = page.locator('.status')
   await expect(live).toHaveAttribute('role', 'status')
   await packStep(page, { id: 'handbag', rotations: 0, col: 0, row: 0 })
-  await expect(live).toContainText('Louis Regretton handbag packed. Chaos 6 of 20. 4.25 kg left.')
+  await expect(live).toContainText('Louis Regretton handbag packed at column 1, row 1. Chaos 6 of 20. 4.25 kg left.')
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(live).toContainText('Chaos 0 of 20. 6.5 kg left.')
 })
@@ -102,4 +102,61 @@ test('Level 1 can be won with the keyboard alone (focus, rotate, pick up, arrows
   await expect(dialog.getByRole('button', { name: 'Next level' })).toBeFocused() // focus moved into the dialog
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
+})
+
+test('keyboard pick-up, move, rotate and drop announce column, row and validity through the status live region, without duplicates', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(([i]) => {
+    localStorage.clear()
+    localStorage.setItem(i, JSON.stringify({ version: 1, seen: { '01': true } }))
+  }, [INTRO])
+  await page.reload()
+  const live = page.locator('.status')
+  await expect(live).toHaveAttribute('aria-live', 'polite')
+  // every distinct text the live region ever holds, in order (a screen reader speaks each change once)
+  await page.evaluate(() => {
+    const el = document.querySelector('.status')!
+    const log: string[] = [el.textContent ?? '']
+    new MutationObserver(() => {
+      const t = el.textContent ?? ''
+      if (t !== log[log.length - 1]) log.push(t)
+    }).observe(el, { childList: true, characterData: true, subtree: true })
+    ;(window as unknown as { __status: string[] }).__status = log
+  })
+  const spoken = () => page.evaluate(() => (window as unknown as { __status: string[] }).__status)
+
+  const first = page.locator(`[data-item="${LEVEL1[1].id}"]`) // shoes: fits unrotated
+  await first.focus()
+  await page.keyboard.press('Enter')
+  await expect(live).toContainText(/picked up at column \d+, row \d+\. Arrow keys move/)
+  for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowLeft')
+  for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowUp')
+  await expect(live).toHaveText('Column 1, row 1. Fits.')
+  await page.keyboard.press('ArrowRight')
+  await expect(live).toHaveText('Column 2, row 1. Fits.')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft') // already at the left edge: nothing moved, so nothing new is announced
+  await page.keyboard.press('r')
+  await expect(live).toHaveText('Rotated. Column 1, row 1. Fits.')
+  await page.keyboard.press('ArrowUp') // clamped at the top edge: restates the position once
+  await expect(live).toHaveText('Column 1, row 1. Fits.')
+  const afterFirstCarry = (await spoken()).length
+  await page.keyboard.press('ArrowUp') // and pressing it again says nothing new
+  expect((await spoken()).length).toBe(afterFirstCarry)
+  await page.keyboard.press('Enter')
+  await expect(live).toContainText('packed at column 1, row 1.')
+
+  // a second item carried over the first: not a fit, and the reason is spoken
+  await page.locator(`[data-item="${LEVEL1[2].id}"]`).focus()
+  await page.keyboard.press('Enter')
+  for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowLeft')
+  for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowUp')
+  await expect(live).toHaveText("Column 1, row 1. Doesn't fit: it overlaps another item.")
+  await page.keyboard.press('Enter') // refused: stays picked up, and says why
+  await expect(live).toContainText("doesn't fit there: it overlaps another item.")
+  await page.keyboard.press('Escape')
+  await expect(live).toHaveText('Cancelled.')
+
+  const log = await spoken()
+  expect(log.filter((t, i) => t === log[i - 1])).toEqual([]) // never the same text twice in a row
 })

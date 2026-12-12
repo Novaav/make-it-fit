@@ -1,5 +1,27 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import type { Step } from './solutions'
+
+/** Resolve once the element has not moved or resized for several consecutive frames (an entrance or re-flow has finished). */
+export const settled = (target: Locator) =>
+  target.evaluate(
+    (el) =>
+      new Promise<void>((resolve) => {
+        let last = ''
+        let still = 0
+        const tick = () => {
+          const r = el.getBoundingClientRect()
+          const key = [r.x, r.y, r.width, r.height].join()
+          still = key === last ? still + 1 : 0
+          last = key
+          if (still >= 8) resolve()
+          else requestAnimationFrame(tick)
+        }
+        tick()
+      }),
+  )
+
+/** Wait for the browser to apply a style or layout change: two animation frames. */
+export const nextFrames = (page: Page) => page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
 
 export const piece = (page: Page, id: string) => page.locator(`[data-item="${id}"]`)
 export const board = (page: Page) => page.getByRole('group', { name: /Packing area/ })
@@ -47,9 +69,11 @@ export async function load(page: Page, completed: Record<string, object>, board?
   // the saved arrangement is built with the game's own modules, served by the dev server
   const boards = board
     ? await page.evaluate(async ({ id, kind }) => {
-        const { loadLevels } = await import(/* @vite-ignore */ '/src/engine/index.ts')
-        const { snapshot } = await import(/* @vite-ignore */ '/src/boards.ts')
-        const { referenceSolution } = await import(/* @vite-ignore */ '/src/dev/solutions.ts')
+        // module paths held in variables: they only exist in the page (served by Vite), not for the type checker
+        const [engine, boardsModule, solutions] = ['/src/engine/index.ts', '/src/boards.ts', '/src/dev/solutions.ts']
+        const { loadLevels } = await import(/* @vite-ignore */ engine)
+        const { snapshot } = await import(/* @vite-ignore */ boardsModule)
+        const { referenceSolution } = await import(/* @vite-ignore */ solutions)
         const level = loadLevels().find((l: { id: string }) => l.id === id)!
         return JSON.stringify({ version: 1, boards: { [id]: snapshot(level, referenceSolution(level, kind)) } })
       }, board)

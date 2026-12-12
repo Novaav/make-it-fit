@@ -34,7 +34,7 @@ import PerfectFlourish from './components/PerfectFlourish'
 import PerfectSeal from './components/PerfectSeal'
 import IntroNote from './components/IntroNote'
 import { LEVEL_TITLES } from './levelMeta'
-import { failureMessage, itemName, reasonText, itemSummary, scoreAnnouncement, statusNote, weightChipAnchor } from './status'
+import { carryAnnouncement, failureMessage, itemName, reasonText, itemSummary, scoreAnnouncement, statusNote, weightChipAnchor } from './status'
 import { formatLoad, formatWeight } from './weight'
 import { restoreGame, snapshot, type SavedBoard } from './boards'
 
@@ -53,6 +53,8 @@ interface Carry {
   overTray: boolean
 }
 interface Pending {
+  /** The pointer that pressed the item: only it can turn the press into a drag or a tap. */
+  pointerId: number
   itemId: string
   source: Source
   sx: number
@@ -100,6 +102,11 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
   const levelRef = useRef<HTMLDivElement>(null)
   const trayRef = useRef<HTMLDivElement>(null)
   const pending = useRef<Pending | null>(null)
+  // Tap-to-place, the single-pointer alternative to dragging: an item selected by a tap or click (`armed`) is placed by
+  // the next tap or click on the suitcase. `boardTap` is a press that started on empty board and has not moved yet.
+  // A selection left behind by a drag is not armed, so a stray tap after a drag never moves anything.
+  const armed = useRef<string | null>(null)
+  const boardTap = useRef<{ pointerId: number; sx: number; sy: number } | null>(null)
   // Pointer drag pipeline: the latest pointer position and the single scheduled frame live in refs, so pointer
   // moves cost no React render; React is told only when the snap target or flags change. Layout is measured at
   // most once per frame (and on pointer-up), never per raw pointer event, and never cached across frames, so
@@ -215,7 +222,13 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
     const turned = { ...c, orientation }
     sound.play('rotate')
     if (c.mode === 'pointer') setCarry(retarget(turned, pointerPos.current.x, pointerPos.current.y))
-    else setCarry({ ...turned, ...clampOrigin(LEVEL, c.itemId, orientation, c.x, c.y) })
+    else moveKeyboardCarry({ ...turned, ...clampOrigin(LEVEL, c.itemId, orientation, c.x, c.y) }, 'Rotated. ')
+  }
+
+  /** Keyboard carry: move/turn it and say where it is and whether it fits (the status line is the polite live region). */
+  const moveKeyboardCarry = (next: Carry, prefix = '') => {
+    setCarry(next)
+    setMessage(prefix + carryAnnouncement(next.x, next.y, previewPlacement(gameRef.current, next.itemId, next.orientation, next.x, next.y).error))
   }
 
   const rotateSelected = (id: string | null) => {
@@ -237,7 +250,7 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
       sound.play('invalid')
       return false
     }
-    apply(commitPlacement(gameRef.current, pv.placement), `${name(c.itemId)} packed.`)
+    apply(commitPlacement(gameRef.current, pv.placement), `${name(c.itemId)} packed at column ${pv.placement.x + 1}, row ${pv.placement.y + 1}.`)
     sound.play('place')
     return true
   }
@@ -291,11 +304,25 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
   }
 
   const startPointer = (e: ReactPointerEvent, itemId: string, source: Source) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if ((e.pointerType === 'mouse' && e.button !== 0) || !e.isPrimary) return // a second finger never starts anything
     dismissNote()
     sound.unlock()
     if (carryRef.current?.mode === 'keyboard') setCarry(null)
-    pending.current = { itemId, source, sx: e.clientX, sy: e.clientY }
+    pending.current = { pointerId: e.pointerId, itemId, source, sx: e.clientX, sy: e.clientY }
+  }
+
+  /** Tap-to-place: put the armed item where the tap landed (centred on it, as a drag would). A refusal says why and keeps it armed. */
+  const tapPlace = (px: number, py: number) => {
+    const id = armed.current
+    if (!id || id !== selectedRef.current) return
+    const o = orientationOf(id)
+    const b = itemBounds(LEVEL, id, o)
+    const t = dragTarget(measure(), px, py, b.width, b.height, false)
+    if (!t.snapped) return
+    if (commitCarry({ itemId: id, orientation: o, x: t.x, y: t.y, source: placementOf(id) ? 'board' : 'tray', mode: 'pointer', snapped: true, overTray: false })) {
+      armed.current = null
+      setSelected(null)
+    }
   }
 
   const pickUpWithKeyboard = (itemId: string, source: Source) => {
@@ -306,9 +333,10 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
     const p = placementOf(itemId)
     const b = itemBounds(LEVEL, itemId, o)
     const start = p ?? { x: Math.floor((LEVEL.width - b.width) / 2), y: Math.floor((LEVEL.height - b.height) / 2) }
+    armed.current = null
     setSelected(itemId)
     setCarry({ itemId, orientation: o, x: start.x, y: start.y, source, mode: 'keyboard', snapped: true, overTray: false })
-    setMessage(`${name(itemId)} picked up. Arrow keys move, R rotates, Enter places, Escape cancels.`)
+    setMessage(`${name(itemId)} picked up at column ${start.x + 1}, row ${start.y + 1}. Arrow keys move, R rotates, Enter places, Escape cancels.`)
     boardRef.current?.focus()
   }
 
@@ -316,11 +344,16 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
   const handlers = useRef({ move: (_e: PointerEvent) => {}, up: (_e: PointerEvent) => {}, key: (_e: KeyboardEvent) => {} })
   handlers.current = {
     move(e) {
+      if (!e.isPrimary) return // other fingers neither move the carried item nor start a drag
       pointerPos.current = { x: e.clientX, y: e.clientY }
       const c = carryRef.current
+      const tap = boardTap.current
+      // a press on the board that has travelled past the threshold is a drag, never a tap, even if it comes back
+      if (tap && tap.pointerId === e.pointerId && Math.hypot(e.clientX - tap.sx, e.clientY - tap.sy) >= 6) boardTap.current = null
       if (!c) {
         const p = pending.current
-        if (!p || Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 6) return
+        if (!p || p.pointerId !== e.pointerId || Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 6) return
+        armed.current = null
         setSelected(p.itemId)
         sound.play('pickup')
         setCarry(
@@ -335,9 +368,12 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
       }
     },
     up(e) {
+      if (!e.isPrimary) return // a second finger lifting is not a tap and changes nothing
       const c = carryRef.current
-      const p = pending.current
+      const p = pending.current?.pointerId === e.pointerId ? pending.current : null
+      const tap = boardTap.current?.pointerId === e.pointerId ? boardTap.current : null
       pending.current = null
+      boardTap.current = null
       if (c?.mode === 'pointer') {
         cancelFrame()
         // Same semantics as before: the origin comes from the last pointer move, the drop zone from the pointer-up position.
@@ -346,7 +382,13 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
         if (drop.overTray) dropRemove(c.itemId)
         else if (drop.snapped) commitCarry(last)
         setCarry(null)
-      } else if (p) setSelected((s) => (s === p.itemId ? null : p.itemId))
+      } else if (p) {
+        // a tap or click on an item: select it (arming tap-to-place) or deselect it
+        const on = selectedRef.current !== p.itemId
+        armed.current = on ? p.itemId : null
+        setSelected(on ? p.itemId : null)
+        if (on) setMessage(`${name(p.itemId)} selected. Tap the suitcase to place it, or tap Rotate to turn it first.`)
+      } else if (tap && !dialogOpenRef.current && Math.hypot(e.clientX - tap.sx, e.clientY - tap.sy) < 6) tapPlace(e.clientX, e.clientY)
     },
     key(e) {
       if (dialogOpenRef.current) {
@@ -368,7 +410,7 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
           const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]
           if (d) {
             e.preventDefault()
-            setCarry({ ...c, ...clampOrigin(LEVEL, c.itemId, c.orientation, c.x + d[0], c.y + d[1]) })
+            moveKeyboardCarry({ ...c, ...clampOrigin(LEVEL, c.itemId, c.orientation, c.x + d[0], c.y + d[1]) })
           } else if (k === 'Enter' || k === ' ') {
             e.preventDefault()
             if (commitCarry(c)) {
@@ -398,6 +440,7 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
     const up = (e: PointerEvent) => handlers.current.up(e)
     const cancel = () => {
       pending.current = null
+      boardTap.current = null
       cancelFrame()
       if (carryRef.current?.mode === 'pointer') setCarry(null)
     }
@@ -412,6 +455,14 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
         rotateCarry()
       }
     }
+    // A second finger joining (a pinch, a palm) turns a press in progress into no tap at all.
+    const down = (e: PointerEvent) => {
+      if (e.isPrimary || carryRef.current) return
+      pending.current = null
+      boardTap.current = null
+    }
+    window.addEventListener('pointerdown', down)
+    window.addEventListener('blur', cancel)
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', cancel)
@@ -423,6 +474,8 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
       cancelFrame()
       window.removeEventListener('scroll', relayout, { capture: true })
       window.removeEventListener('resize', relayout)
+      window.removeEventListener('pointerdown', down)
+      window.removeEventListener('blur', cancel)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', cancel)
@@ -431,6 +484,11 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // An armed selection never outlives the selection itself (Reset, Undo, Remove, a dev fill ...).
+  useEffect(() => {
+    if (selected === null) armed.current = null
+  }, [selected])
 
   useEffect(() => {
     if (focusAfter.current && !carry) {
@@ -491,23 +549,27 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
     if (devTainted.current) onTestWin?.()
     else onWin(chaos, perfectNow)
     // At most one normal and one perfect completion dialog per visit; a restored winning pack opens none.
+    // The "already celebrated" flags are recorded only when the dialog really opens: a timer cancelled by an undo
+    // (or any other change inside the wait) must not use up the celebration.
     const kind = perfectNow ? 'perfect' : 'normal'
     const shown = perfectNow ? celebratedPerfect : celebrated
     if (shown.current) return
-    shown.current = true
     sound.play(perfectNow ? 'perfect' : 'complete')
-    celebrated.current = true
-    if (perfectNow) celebratedPerfect.current = true
     returnFocus.current = document.activeElement as HTMLElement | null
     setDialogKind(kind)
+    const open = () => {
+      celebrated.current = true
+      if (perfectNow) celebratedPerfect.current = true
+      setDialogOpen(true)
+    }
     // A perfect pack: the gold meter, its sheen, the gold ring and the sparkles all start at once; the boarding pass is
     // stamped a beat later (just as the sheen finishes), not after a long pause. With reduced motion there is no wait.
     const wait = perfectNow && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 420 : 0
     if (!wait) {
-      setDialogOpen(true)
+      open()
       return
     }
-    const t = window.setTimeout(() => setDialogOpen(true), wait)
+    const t = window.setTimeout(open, wait)
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [won, chaos, perfectNow])
@@ -742,6 +804,10 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
               className={`board${carry?.mode === 'keyboard' ? ' keyboard-active' : ''}`}
               tabIndex={-1}
               role="group"
+              onPointerDown={(e) => {
+                if ((e.pointerType === 'mouse' && e.button !== 0) || !e.isPrimary || carryRef.current || (e.target as HTMLElement).closest('[data-item]')) return
+                boardTap.current = { pointerId: e.pointerId, sx: e.clientX, sy: e.clientY }
+              }}
               aria-label={`Packing area, ${LEVEL.width} columns by ${LEVEL.height} rows`}
             >
               {game.placements.map((p) => {
@@ -808,7 +874,7 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
                 {carry?.source === 'board'
                   ? 'Drop here to take it out.'
                   : selected && !placedIds.has(selected)
-                    ? name(selected)
+                    ? `${name(selected)}: tap the suitcase`
                     : scored
                       ? hasChaos && required.length
                         ? 'MUST = mandatory · stamps = Chaos'
@@ -883,7 +949,7 @@ export default function LevelPlay({ level: LEVEL, onWin, onTestWin, onNext, isLa
           <details className="help">
             <summary>Controls</summary>
             <p>
-              Drag items into the suitcase. Rotate with <kbd>R</kbd>, right-click, or the Rotate button. Keyboard: <kbd>Tab</kbd> to an item, <kbd>Enter</kbd> to pick up, arrows to move, <kbd>Enter</kbd> to place, <kbd>Esc</kbd> to cancel. <kbd>Delete</kbd> removes, <kbd>Ctrl/⌘ Z</kbd> undoes.
+              Drag items into the suitcase, or tap an item and then tap the suitcase to place it. Rotate with <kbd>R</kbd>, right-click, or the Rotate button. Keyboard: <kbd>Tab</kbd> to an item, <kbd>Enter</kbd> to pick up, arrows to move, <kbd>Enter</kbd> to place, <kbd>Esc</kbd> to cancel. <kbd>Delete</kbd> removes, <kbd>Ctrl/⌘ Z</kbd> undoes.
             </p>
           </details>
           <div className="status-row">
