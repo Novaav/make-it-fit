@@ -25,7 +25,8 @@ for (const [w, h] of SIZES) {
           const rects = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].filter((e) => e.getBoundingClientRect().width > 0)
           const groups = [rects('.level-tab'), rects('.toolbar button')]
           return {
-            tabHeights: [...new Set(rects('.level-tab').map((e) => Math.round(e.getBoundingClientRect().height)))],
+            // layout height, not the bounding box: a hovered tab is rotated by its transform and would measure taller
+            tabHeights: [...new Set(rects('.level-tab').map((e) => e.offsetHeight))],
             clipped: rects('.level-tab, .toolbar button').filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
             rects: groups.map((g) => g.map((e) => e.getBoundingClientRect().toJSON() as DOMRect)),
             right: Math.max(...rects('.level-tab, .toolbar button, .sound-toggle').map((e) => e.getBoundingClientRect().right)),
