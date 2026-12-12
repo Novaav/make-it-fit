@@ -102,7 +102,7 @@ All storage is the visitor's own browser; every key is versioned and every read 
 | Production build | `e2e/prod.spec.ts`, `npm run check:prod-clean` | no developer tools or solution data in `dist`, relative asset paths, the shipped Content-Security-Policy runs the game with no violations |
 | Static analysis | `npm run lint` (Oxlint), `npm run typecheck` (`tsc -b` plus the e2e project) | hook rules, no `any` or stray `console`, strict types |
 
-What is not covered: real Safari and physical-device behaviour are manual checks (the author has played on an iPhone; there is no recorded device test, and desktop Safari, Safari's text-size setting and VoiceOver are untested). Text enlargement is simulated by scaling the root font size.
+What is not covered: real Safari and physical-device behaviour are manual checks (the game has been played on an iPhone, but there is no recorded device test, and desktop Safari, Safari's text-size setting and VoiceOver are untested). Text enlargement is simulated by scaling the root font size.
 
 CI runs the static checks in one job and the browser suite as five parallel jobs (Chrome and WebKit in two shards each, Firefox). The `@perf` specs (frame-time and response-time checks) are excluded from those runs and executed alone on one worker per engine, because two workers on a two-CPU runner starve each other of frames.
 

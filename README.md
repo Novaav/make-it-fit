@@ -79,7 +79,7 @@ The browser tests use your installed Google Chrome plus Playwright's WebKit and 
 
 ## Limitations
 
-- The author has played the game on a real iPhone, but there is no recorded device test. Desktop Safari, Safari's text-size setting and VoiceOver have not been tested, and the WebKit tests use Playwright's engine, which is not Safari itself. The accessibility features above have not had a formal audit.
+- The game has been played on a real iPhone, but there is no recorded device test. Desktop Safari, Safari's text-size setting and VoiceOver have not been tested, and the WebKit tests use Playwright's engine, which is not Safari itself. The accessibility features above have not had a formal audit.
 - Three levels. Progress lives in one browser: there are no accounts or sync.
 - Adding a level means running the solver and regenerating its data. Item shapes and layouts are tuned for the shipped levels.
 - Chaos values and difficulty are design choices, not measurements, and have had no formal playtesting.
